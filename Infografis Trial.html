@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dasbor Visualisasi Pohon Kota Blitar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+        }
+    </style>
+</head>
+<body class="text-gray-800 p-4 sm:p-6 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Dasbor Analisis Pohon Kota Blitar</h1>
+            <p class="text-gray-600 mt-2 max-w-3xl mx-auto">Visualisasi data sensus pohon peneduh jalan untuk mendukung perencanaan dan pengelolaan yang berkelanjutan.</p>
+        </div>
+
+        <!-- Scorecard Indeks Ekologi -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-md text-center">
+                <h3 class="text-lg font-semibold text-gray-500">Kekayaan Jenis (Margalef)</h3>
+                <p class="text-4xl font-bold text-blue-600 mt-2">5.10</p>
+                <p class="mt-2 px-3 py-1 text-sm font-semibold text-blue-800 bg-blue-100 rounded-full inline-block">Tinggi</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md text-center">
+                <h3 class="text-lg font-semibold text-gray-500">Keanekaragaman (Shannon)</h3>
+                <p class="text-4xl font-bold text-yellow-600 mt-2">2.25</p>
+                <p class="mt-2 px-3 py-1 text-sm font-semibold text-yellow-800 bg-yellow-100 rounded-full inline-block">Sedang</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md text-center">
+                <h3 class="text-lg font-semibold text-gray-500">Kemerataan Jenis (Evenness)</h3>
+                <p class="text-4xl font-bold text-green-600 mt-2">0.58</p>
+                <p class="mt-2 px-3 py-1 text-sm font-semibold text-green-800 bg-green-100 rounded-full inline-block">Sedang</p>
+            </div>
+        </div>
+
+        <!-- Grid untuk Grafik -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
+            <!-- Komposisi & Dominansi -->
+            <div class="lg:col-span-3 bg-white p-6 rounded-2xl shadow-md">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Komposisi 15 Spesies Teratas</h3>
+                <div class="h-96">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-md">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Proporsi Dominansi</h3>
+                 <div class="h-96 flex items-center justify-center">
+                    <canvas id="donutChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Matriks Portofolio -->
+        <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-md">
+             <div class="text-left mb-6">
+                <h3 class="text-xl sm:text-2xl font-bold text-gray-900">Matriks Portofolio Rekomendasi</h3>
+                <p class="text-gray-600 mt-1">Pemetaan jenis pohon berdasarkan jumlah populasi dan tingkat kesesuaian ekologis.</p>
+            </div>
+            <div class="h-[60vh]">
+                <canvas id="portfolioChart"></canvas>
+            </div>
+             <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                <div class="p-4 rounded-lg bg-green-50 border border-green-200">
+                    <h3 class="font-bold text-green-800">Kuadran: Kembangkan</h3>
+                    <p class="text-green-700 mt-1">Populasi sedikit, kesesuaian tinggi. Prioritaskan untuk ditanam.</p>
+                </div>
+                <div class="p-4 rounded-lg bg-blue-50 border border-blue-200">
+                    <h3 class="font-bold text-blue-800">Kuadran: Pertahankan</h3>
+                    <p class="text-blue-700 mt-1">Populasi banyak, kesesuaian tinggi. Aset yang perlu dijaga.</p>
+                </div>
+                <div class="p-4 rounded-lg bg-yellow-50 border border-yellow-200">
+                    <h3 class="font-bold text-yellow-800">Kuadran: Kelola Risiko</h3>
+                    <p class="text-yellow-700 mt-1">Populasi banyak, kesesuaian rendah/sedang. Batasi penanaman baru.</p>
+                </div>
+                 <div class="p-4 rounded-lg bg-red-50 border border-red-200">
+                    <h3 class="font-bold text-red-800">Kuadran: Hindari/Ganti</h3>
+                    <p class="text-red-700 mt-1">Populasi sedikit, kesesuaian rendah. Sebaiknya tidak ditanam lagi.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data dari sensus (N=8299, S=47)
+        const treeCountData = [
+            { label: 'Glodok', count: 2554 }, { label: 'Tabebuya', count: 1219 },
+            { label: 'Kecrutan', count: 886 }, { label: 'Tanjung', count: 797 },
+            { label: 'Bungur', count: 541 }, { label: 'Mahoni', count: 391 },
+            { label: 'Tabebuya Kuning', count: 338 }, { label: 'Palem Bajing', count: 311 },
+            { label: 'Sonokembang', count: 285 }, { label: 'Saman', count: 272 },
+            { label: 'Ketepeng Kencana', count: 97 }, { label: 'Palem Raja', count: 94 },
+            { label: 'Kupu-kupu', count: 89 }, { label: 'Waru', count: 57 },
+            { label: 'Pule', count: 50 },
+        ];
+
+        // Data untuk Matriks Portofolio
+        // Sumbu Y: Skor Kesesuaian (1=Rendah, 2=Sedang, 3=Tinggi)
+        const portfolioData = [
+            // Kuadran Kembangkan (Populasi Sedikit, Kesesuaian Tinggi)
+            { x: 6, y: 3, label: 'Nyamplung', pop: 6, suit: 'Tinggi' },
+            { x: 5, y: 3, label: 'Mlinjo', pop: 5, suit: 'Tinggi' },
+            { x: 15, y: 3, label: 'Kesambi', pop: 15, suit: 'Tinggi' },
+            { x: 4, y: 3, label: 'Sonokeling', pop: 4, suit: 'Tinggi' },
+            { x: 2, y: 3, label: 'Kayuputih', pop: 2, suit: 'Tinggi' },
+            { x: 15, y: 3, label: 'Mimbo', pop: 15, suit: 'Tinggi' },
+            { x: 7, y: 3, label: 'Asam Jawa', pop: 7, suit: 'Tinggi' },
+
+            // Kuadran Pertahankan (Populasi Banyak, Kesesuaian Tinggi)
+            { x: 797, y: 3, label: 'Tanjung', pop: 797, suit: 'Tinggi' },
+            { x: 541, y: 3, label: 'Bungur', pop: 541, suit: 'Tinggi' },
+            { x: 391, y: 3, label: 'Mahoni', pop: 391, suit: 'Tinggi' },
+            { x: 33, y: 3, label: 'Pinisium', pop: 33, suit: 'Tinggi' },
+
+            // Kuadran Kelola Risiko (Populasi Banyak, Kesesuaian Rendah/Sedang)
+            { x: 2554, y: 1.5, label: 'Glodok', pop: 2554, suit: 'Rendah-Sedang' },
+            { x: 1219, y: 2, label: 'Tabebuya', pop: 1219, suit: 'Sedang' },
+            { x: 285, y: 2, label: 'Sonokembang (Angsana)', pop: 285, suit: 'Sedang (Risiko Akar)' },
+            { x: 272, y: 2, label: 'Saman (Trembesi)', pop: 272, suit: 'Sedang (Butuh Ruang)' },
+            { x: 311, y: 1.5, label: 'Palem Bajing', pop: 311, suit: 'Rendah (Peneduh)'},
+
+            // Kuadran Hindari/Ganti (Populasi Banyak/Sedikit, Kesesuaian Rendah)
+            { x: 886, y: 1, label: 'Kecrutan (Spathodea)', pop: 886, suit: 'Rendah (Invasif, Rapuh)' },
+            { x: 11, y: 1, label: 'Beringin', pop: 11, suit: 'Rendah (Merusak)' },
+            { x: 1, y: 1, label: 'Bintaro', pop: 1, suit: 'Rendah (Beracun)' },
+            { x: 22, y: 1, label: 'Sikat Botol', pop: 22, suit: 'Rendah (Peneduh)'},
+        ];
+
+        // 1. Bar Chart
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: treeCountData.map(d => d.label),
+                datasets: [{
+                    label: 'Jumlah Individu',
+                    data: treeCountData.map(d => d.count),
+                    backgroundColor: (context) => {
+                        return context.dataIndex < 4 ? 'rgba(59, 130, 246, 0.8)' : 'rgba(156, 163, 175, 0.6)';
+                    },
+                    borderColor: (context) => {
+                        return context.dataIndex < 4 ? 'rgba(37, 99, 235, 1)' : 'rgba(107, 114, 128, 1)';
+                    },
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+
+        // 2. Donut Chart
+        const top4Count = treeCountData.slice(0, 4).reduce((sum, d) => sum + d.count, 0);
+        const othersCount = 8299 - top4Count;
+        const donutCtx = document.getElementById('donutChart').getContext('2d');
+        new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [treeCountData[0].label, treeCountData[1].label, treeCountData[2].label, treeCountData[3].label, 'Spesies Lainnya'],
+                datasets: [{
+                    data: [treeCountData[0].count, treeCountData[1].count, treeCountData[2].count, treeCountData[3].count, othersCount],
+                    backgroundColor: ['#3B82F6', '#60A5FA', '#93C5FD', '#BFDBFE', '#E5E7EB'],
+                    borderColor: '#ffffff',
+                    borderWidth: 2,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // 3. Portfolio Chart (Scatter)
+        const portfolioCtx = document.getElementById('portfolioChart').getContext('2d');
+        new Chart(portfolioCtx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Jenis Pohon',
+                    data: portfolioData,
+                    backgroundColor: (context) => {
+                        const item = context.raw;
+                        if (item.y > 2.5 && item.x > 100) return 'rgba(59, 130, 246, 0.7)';
+                        if (item.y > 2.5 && item.x <= 100) return 'rgba(16, 185, 129, 0.7)';
+                        if (item.y <= 2.5 && item.x > 100) return 'rgba(245, 158, 11, 0.7)';
+                        return 'rgba(239, 68, 68, 0.7)';
+                    },
+                    borderColor: (context) => {
+                        const item = context.raw;
+                        if (item.y > 2.5 && item.x > 100) return 'rgba(37, 99, 235, 1)';
+                        if (item.y > 2.5 && item.x <= 100) return 'rgba(5, 150, 105, 1)';
+                        if (item.y <= 2.5 && item.x > 100) return 'rgba(217, 119, 6, 1)';
+                        return 'rgba(220, 38, 38, 1)';
+                    },
+                    borderWidth: 1.5,
+                    pointRadius: (context) => {
+                        const pop = context.raw.pop;
+                        if (pop > 2000) return 22; if (pop > 1000) return 18;
+                        if (pop > 500) return 14; if (pop > 100) return 10; return 6;
+                    },
+                    pointHoverRadius: (context) => context.chart.config.data.datasets[0].pointRadius(context) + 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: true, backgroundColor: '#1f2937', titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 12 }, padding: 10, cornerRadius: 8,
+                        callbacks: {
+                            label: (c) => [`Jenis: ${c.raw.label}`, `Jumlah: ${c.raw.pop}`, `Kesesuaian: ${c.raw.suit}`]
+                        }
+                    },
+                    annotation: {
+                        annotations: {
+                            lineX: { type: 'line', xMin: 100, xMax: 100, borderColor: 'rgba(209, 213, 219, 0.7)', borderWidth: 2, borderDash: [6, 6] },
+                            lineY: { type: 'line', yMin: 2.5, yMax: 2.5, borderColor: 'rgba(209, 213, 219, 0.7)', borderWidth: 2, borderDash: [6, 6] }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'logarithmic', title: { display: true, text: 'Jumlah Populasi (Skala Logaritmik)', font: { size: 14, weight: '600' } },
+                        min: 1, max: 4000,
+                        ticks: { callback: (v) => (v === 1 || v === 10 || v === 100 || v === 1000 || v === 3000) ? v : null }
+                    },
+                    y: {
+                        title: { display: true, text: 'Tingkat Kesesuaian Ekologis', font: { size: 14, weight: '600' } },
+                        min: 0.5, max: 3.5,
+                        ticks: { stepSize: 0.5, callback: (v) => { if (v === 1) return 'Rendah'; if (v === 2) return 'Sedang'; if (v === 3) return 'Tinggi'; return ''; } }
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
